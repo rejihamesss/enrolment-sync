@@ -16,28 +16,32 @@ services:
       retries: 10
 
   api:
-    image: php:8.4-cli
+    build:
+      context: .
+      dockerfile: Dockerfile
     working_dir: /app
     volumes:
       - ./:/app
     environment:
       DB_HOST: db
+      DB_PORT: 5432
       DB_USER: ${DB_USER:-sync}
       DB_PASSWORD: ${DB_PASSWORD:-sync}
       DB_NAME: ${DB_NAME:-sync}
     depends_on:
       db:
         condition: service_healthy
-    # Replace with the command that serves your API.
-    command: ["php", "-v"]
+    # Dev container: stays running so `docker compose exec api ...` works.
+    # Will serve the HTTP API here once public/ exists.
+    command: ["sleep", "infinity"]
 
   web:
     image: node:22
     working_dir: /app/web
     volumes:
       - ./:/app
-    # Replace with your frontend dev command.
-    command: ["node", "-v"]
+    # Placeholder until the React app exists (step 8).
+    command: ["sleep", "infinity"]
 
 volumes:
   dbdata:
