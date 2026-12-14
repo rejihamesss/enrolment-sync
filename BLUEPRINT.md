@@ -180,14 +180,24 @@ Planned coverage:
      people+enrolments for create/update rows -> commit.
 6. [x] CLI `import` with `--dry-run`/`--format` — JSON stdout is exactly
      `{"rows":[...]}` per spec; text prints run id + per-action counts.
-7. [ ] HTTP API
+7. [x] HTTP API — `src/Http/Api.php` + `public/index.php` front controller
+     (globals parsed there only, handlers pure so tests call them directly).
+     Served by `php -S 0.0.0.0:8080` in the api container (port 8080 mapped,
+     PHP_CLI_SERVER_WORKERS=4). Uploads kept at `var/uploads/{run_id}.csv`
+     (gitignored, never cleaned yet) so apply can re-run the diff under lock.
+     Deviations: rejects.csv header columns are sorted (jsonb does not keep
+     column order); rejects buffered in memory (fine at expected volumes).
 8. [ ] React UI
-9. [ ] rejects.csv download
+9. [x] rejects.csv download — `GET /api/imports/{id}/rejects.csv`: skip +
+     conflict rows, `line,action,reason` + raw payload columns, delivered as
+     an attachment.
 10. [ ] Big-file + concurrency tests
 11. [ ] MCP server (optional)
 
-Test suite: `docker compose exec api php tests/run.php` — all green as of step 6,
-including apply idempotency, stale-loses, dry-run-no-writes and a CLI smoke test.
+Test suite: `docker compose exec api php tests/run.php` — all green (32 tests)
+as of step 9, including apply idempotency, stale-loses, dry-run-no-writes, a
+CLI smoke test, and a real-HTTP test that boots `php -S` and does a hand-built
+multipart upload.
 Dev-shell quirks helper: `enrolment-sync/tools/env.sh` (inline the exports;
 `source` is blocked by this chat's safety filter).
 

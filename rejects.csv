@@ -1,0 +1,21 @@
+<br />
+<b>Deprecated</b>:  fputcsv(): the $escape parameter must be provided as its default value will change in <b>/app/src/Http/Api.php</b> on line <b>194</b><br />
+<br />
+<b>Deprecated</b>:  fputcsv(): the $escape parameter must be provided as its default value will change in <b>/app/src/Http/Api.php</b> on line <b>200</b><br />
+<br />
+<b>Deprecated</b>:  fputcsv(): the $escape parameter must be provided as its default value will change in <b>/app/src/Http/Api.php</b> on line <b>200</b><br />
+<br />
+<b>Deprecated</b>:  fputcsv(): the $escape parameter must be provided as its default value will change in <b>/app/src/Http/Api.php</b> on line <b>200</b><br />
+<br />
+<b>Deprecated</b>:  fputcsv(): the $escape parameter must be provided as its default value will change in <b>/app/src/Http/Api.php</b> on line <b>200</b><br />
+<br />
+<b>Warning</b>:  http_response_code(): Cannot set response code - headers already sent (output started at /app/src/Http/Api.php:194) in <b>/app/public/index.php</b> on line <b>31</b><br />
+<br />
+<b>Warning</b>:  Cannot modify header information - headers already sent by (output started at /app/src/Http/Api.php:194) in <b>/app/public/index.php</b> on line <b>33</b><br />
+<br />
+<b>Warning</b>:  Cannot modify header information - headers already sent by (output started at /app/src/Http/Api.php:194) in <b>/app/public/index.php</b> on line <b>33</b><br />
+line,action,reason,course_code,email,ends_at,first_name,last_name,notes,role,source_updated_at,starts_at,status
+5,skip,invalid_email,MATH200,john@example.com@example.com,2026-11-27T17:00:00,Mei,Doe,,assistant,2026-02-27T08:00:00,2026-03-27T09:00:00,active
+10,skip,missing_field,BIO150,user10@example.com,2026-11-16T17:00:00,Omar,,,teacher,2026-02-16T08:00:00,2026-03-16T09:00:00,suspended
+15,conflict,role_conflict_in_file,,,2026-11-14T04:00:00+00:00,John,Doe,,,2026-02-13T19:00:00+00:00,2026-03-13T20:00:00+00:00,suspended
+16,conflict,role_conflict_in_file,,,2026-11-11T04:00:00+00:00,Wiremu,Garcia,,,2026-02-10T19:00:00+00:00,2026-03-10T20:00:00+00:00,active

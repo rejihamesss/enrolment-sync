@@ -28,12 +28,14 @@ services:
       DB_USER: ${DB_USER:-sync}
       DB_PASSWORD: ${DB_PASSWORD:-sync}
       DB_NAME: ${DB_NAME:-sync}
+      PHP_CLI_SERVER_WORKERS: "4"
+    ports:
+      - "8080:8080"
     depends_on:
       db:
         condition: service_healthy
-    # Dev container: stays running so `docker compose exec api ...` works.
-    # Will serve the HTTP API here once public/ exists.
-    command: ["sleep", "infinity"]
+    # PHP built-in server for dev (single-threaded; workers keep tests + UI from queueing).
+    command: ["php", "-S", "0.0.0.0:8080", "/app/public/index.php"]
 
   web:
     image: node:22
