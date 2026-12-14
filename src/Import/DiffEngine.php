@@ -114,72 +114,85 @@ final class DiffEngine
     }
 
     /**
-     * Streams $path into staging and classifies the run. Returns per-action
-     * counts, e.g. ['create' => 32, 'skip' => 2].
+     * Classifies the run in its own transaction (dry-run path): run record,
+     * staging and import_lines are written; people/enrolments never are.
      *
-     * @return array<string, int>
+     * @return array<string, int> per-action counts, e.g. ['create' => 32, 'skip' => 2]
      */
     public function classify(string $runId, string $path): array
     {
         $this->pdo->beginTransaction();
         try {
-            $stageBatch = [];
-            $rejectBatch = [];
-
-            foreach ((new CsvReader())->read($path) as $row) {
-                if ($row->isValid()) {
-                    $stageBatch[] = [
-                        $runId,
-                        $row->line,
-                        (string) $row->email,
-                        (string) $row->firstName,
-                        (string) $row->lastName,
-                        (string) $row->courseCode,
-                        (string) $row->role,
-                        $this->utc($row->startsAtUtc),
-                        $this->utc($row->endsAtUtc),
-                        (string) $row->status,
-                        $this->utc($row->sourceUpdatedAtUtc),
-                        json_encode($row->raw, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-                    ];
-                    if (count($stageBatch) >= self::STAGE_CHUNK) {
-                        $this->insertStaged($stageBatch);
-                        $stageBatch = [];
-                    }
-                } else {
-                    $rejectBatch[] = [
-                        $runId,
-                        $row->line,
-                        $row->raw['email'] !== '' ? $row->raw['email'] : null,
-                        $row->raw['course_code'] !== '' ? $row->raw['course_code'] : null,
-                        $row->raw['role'] !== '' ? $row->raw['role'] : null,
-                        'skip',
-                        (string) $row->reason,
-                        json_encode($row->raw, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-                    ];
-                    if (count($rejectBatch) >= self::STAGE_CHUNK) {
-                        $this->insertRejected($rejectBatch);
-                        $rejectBatch = [];
-                    }
-                }
-            }
-            $this->insertStaged($stageBatch);
-            $this->insertRejected($rejectBatch);
-
-            $this->pdo->prepare(self::CLASSIFY_SQL)->execute(['run' => $runId]);
-            $counts = $this->recordCounts($runId);
-
-            $this->pdo->prepare('DELETE FROM staging_rows WHERE run_id = ?')->execute([$runId]);
-
+            $counts = $this->stageAndClassify($runId, $path);
             $this->pdo->commit();
-
-            return $counts;
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
             throw $e;
         }
+        // Staging is scratch; cleaned after commit so ApplyEngine can keep it for upserts.
+        $this->pdo->prepare('DELETE FROM staging_rows WHERE run_id = ?')->execute([$runId]);
+
+        return $counts;
+    }
+
+    /**
+     * Streams $path into staging and classifies the run. Caller manages the
+     * transaction: classify() wraps it, ApplyEngine re-runs it under the
+     * advisory lock so the applied plan can never be stale.
+     *
+     * @return array<string, int>
+     */
+    public function stageAndClassify(string $runId, string $path): array
+    {
+        $stageBatch = [];
+        $rejectBatch = [];
+
+        foreach ((new CsvReader())->read($path) as $row) {
+            if ($row->isValid()) {
+                $stageBatch[] = [
+                    $runId,
+                    $row->line,
+                    (string) $row->email,
+                    (string) $row->firstName,
+                    (string) $row->lastName,
+                    (string) $row->courseCode,
+                    (string) $row->role,
+                    $this->utc($row->startsAtUtc),
+                    $this->utc($row->endsAtUtc),
+                    (string) $row->status,
+                    $this->utc($row->sourceUpdatedAtUtc),
+                    json_encode($row->raw, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                ];
+                if (count($stageBatch) >= self::STAGE_CHUNK) {
+                    $this->insertStaged($stageBatch);
+                    $stageBatch = [];
+                }
+            } else {
+                $rejectBatch[] = [
+                    $runId,
+                    $row->line,
+                    $row->raw['email'] !== '' ? $row->raw['email'] : null,
+                    $row->raw['course_code'] !== '' ? $row->raw['course_code'] : null,
+                    $row->raw['role'] !== '' ? $row->raw['role'] : null,
+                    'skip',
+                    (string) $row->reason,
+                    json_encode($row->raw, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                ];
+                if (count($rejectBatch) >= self::STAGE_CHUNK) {
+                    $this->insertRejected($rejectBatch);
+                    $rejectBatch = [];
+                }
+            }
+        }
+        $this->insertStaged($stageBatch);
+        $this->insertRejected($rejectBatch);
+
+        $this->pdo->prepare(self::CLASSIFY_SQL)->execute(['run' => $runId]);
+        $counts = $this->recordCounts($runId);
+
+        return $counts;
     }
 
     /**

@@ -6,6 +6,8 @@ declare(strict_types=1);
 require __DIR__ . '/../src/autoload.php';
 
 use EnrolmentSync\Config;
+use EnrolmentSync\Import\ApplyEngine;
+use EnrolmentSync\Import\DiffEngine;
 use EnrolmentSync\Schema;
 
 // .env loader for running outside Docker; docker compose supplies the real environment.
@@ -48,8 +50,68 @@ try {
             exit(0);
 
         case 'import':
-            fwrite(STDERR, "import: not implemented yet (parser/diff engine come next).\n");
-            exit(1);
+            $file = null;
+            $dryRun = false;
+            $format = 'text';
+            for ($i = 2; $i < $argc; $i++) {
+                $arg = (string) $argv[$i];
+                if ($arg === '--dry-run') {
+                    $dryRun = true;
+                } elseif (str_starts_with($arg, '--file=')) {
+                    $file = substr($arg, 7);
+                } elseif ($arg === '--file' && isset($argv[$i + 1])) {
+                    $file = (string) $argv[++$i];
+                } elseif (str_starts_with($arg, '--format=')) {
+                    $format = substr($arg, 9);
+                } else {
+                    fwrite(STDERR, "Bad import arguments near: {$arg}\n" . $usage . "\n");
+                    exit(1);
+                }
+            }
+            if (!in_array($format, ['json', 'text'], true)) {
+                fwrite(STDERR, "Unknown format: {$format} (use json or text)\n");
+                exit(1);
+            }
+            if ($file === null || $file === '') {
+                fwrite(STDERR, "import requires --file <csv>\n" . $usage . "\n");
+                exit(1);
+            }
+
+            $pdo = Config::fromEnv()->connect();
+            $diff = new DiffEngine($pdo);
+            $runId = $diff->startRun($file); // throws on missing/unreadable file
+            $counts = $dryRun
+                ? $diff->classify($runId, $file)
+                : (new ApplyEngine($pdo, $diff))->apply($runId, $file);
+
+            if ($format === 'json') {
+                // Spec: stdout is exactly {"rows":[...]}, nothing else.
+                $stmt = $pdo->prepare(
+                    'SELECT line, action, reason FROM import_lines WHERE run_id = ? ORDER BY line'
+                );
+                $stmt->execute([$runId]);
+                $rows = array_map(
+                    static fn (array $r): array => [
+                        'line' => (int) $r['line'],
+                        'action' => $r['action'],
+                        'reason' => $r['reason'],
+                    ],
+                    $stmt->fetchAll()
+                );
+                fwrite(STDOUT, json_encode(['rows' => $rows], JSON_UNESCAPED_SLASHES) . "\n");
+            } else {
+                $parts = [];
+                foreach ($counts as $action => $n) {
+                    $parts[] = "{$action}={$n}";
+                }
+                fwrite(STDOUT, sprintf(
+                    "Run %s %s: %s\n",
+                    $runId,
+                    $dryRun ? 'preview (no changes applied)' : 'applied',
+                    $parts === [] ? 'nothing to do' : implode(' ', $parts)
+                ));
+            }
+            exit(0);
 
         default:
             fwrite(STDERR, "Unknown command: {$command}\n" . $usage . "\n");

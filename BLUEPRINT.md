@@ -120,7 +120,7 @@ Dry-run = passes 1–3, no writes. CLI JSON:
 | Same file twice | unchanged-by-timestamp-equality; unique key + upsert |
 | Concurrent imports | advisory xact lock + single transaction per apply |
 | 200k rows @ 128M | fgetcsv streaming, batched inserts (500), all grouping in SQL |
-| Dry run no writes | passes 1–3 only touch staging? -> staging rows are per-run and deleted after; CLI dry-run rolls back its transaction entirely |
+| Dry run no writes | passes 1–3 never touch people/enrolments; staging is per-run scratch, deleted after. The run record + import_lines ARE kept (preview must be retrievable by id); CLI dry-run = classify only, no upserts |
 
 ## 5. Entry points
 
@@ -150,7 +150,11 @@ Services: `db` (postgres:16), `api` (php:8.4-cli/fpm + nginx or built-in server 
 `web` (node dev server or built static). Config via env: `DATABASE_URL` or
 `PGHOST/PGPORT/PGDB/PGUSER/PASSWORD` — never hard-coded. `.env.example` provided.
 
-## 7. Tests (PHPUnit)
+## 7. Tests
+
+Actual runner: zero-dependency `tests/run.php` (hand-rolled, `test()`/`assert_eq`/
+`assert_throws`, auto-loads `tests/*_test.php`) — PHPUnit dropped to keep deps at zero.
+Planned coverage:
 
 - Golden dry-run vs empty DB: fixture CSV exercising every reason code -> exact JSON.
 - Validation edge cases (emails, dates, DST boundary in Auckland — note NZ DST!).
@@ -169,16 +173,21 @@ Services: `db` (postgres:16), `api` (php:8.4-cli/fpm + nginx or built-in server 
      invalid role/status values have no dedicated reason code in the spec,
      so they are reported as missing_field (raw value kept in payload);
      impossible dates rejected via checkdate (DateTime would roll them over).
-4. [ ] Staging + diff engine (passes 2–3 in SQL)
-5. [ ] Apply engine (lock, transaction, upsert, run record)
-6. [ ] CLI `import` with `--dry-run`/`--format`
+4. [x] Staging + diff engine (passes 2–3 in SQL) — `DiffEngine`, one `CLASSIFY_SQL`
+     over staging; role conflicts, duplicates/stale, DB comparison.
+5. [x] Apply engine (lock, transaction, upsert, run record) — `ApplyEngine`:
+     advisory xact lock -> re-classify under lock (same code path) -> upsert
+     people+enrolments for create/update rows -> commit.
+6. [x] CLI `import` with `--dry-run`/`--format` — JSON stdout is exactly
+     `{"rows":[...]}` per spec; text prints run id + per-action counts.
 7. [ ] HTTP API
 8. [ ] React UI
 9. [ ] rejects.csv download
 10. [ ] Big-file + concurrency tests
 11. [ ] MCP server (optional)
 
-Test suite: `docker compose exec api php tests/run.php` — 21/21 green as of step 3.
+Test suite: `docker compose exec api php tests/run.php` — all green as of step 6,
+including apply idempotency, stale-loses, dry-run-no-writes and a CLI smoke test.
 Dev-shell quirks helper: `enrolment-sync/tools/env.sh` (inline the exports;
 `source` is blocked by this chat's safety filter).
 

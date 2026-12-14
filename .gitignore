@@ -1,5 +1,4 @@
 .env
 web/node_modules/
 web/dist/
-tools/env.sh
-tools/verify-docker.sh
+tools
