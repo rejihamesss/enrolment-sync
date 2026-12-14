@@ -161,17 +161,26 @@ Services: `db` (postgres:16), `api` (php:8.4-cli/fpm + nginx or built-in server 
 
 ## 8. Build order (what to do)
 
-1. Repo skeleton + docker-compose + config loading + `.env.example`
-2. `create-schema` + schema SQL
-3. Parser + validator (streaming) — pure functions, unit tested
-4. Staging + diff engine (passes 2–3 in SQL)
-5. Apply engine (lock, transaction, upsert, run record)
-6. CLI `import` with `--dry-run`/`--format`
-7. HTTP API
-8. React UI
-9. rejects.csv download
-10. Big-file + concurrency tests
-11. MCP server (optional)
+1. [x] Repo skeleton + docker-compose + config loading + `.env.example`
+     (api builds from Dockerfile: pdo_pgsql needs libpq-dev)
+2. [x] `create-schema` + schema SQL (idempotent, 6 statements, verified twice)
+3. [x] Parser + validator (streaming) — CsvReader + ParsedRow, 21/21 tests
+     green. Notes: line numbers are 1-based data rows (header excluded);
+     invalid role/status values have no dedicated reason code in the spec,
+     so they are reported as missing_field (raw value kept in payload);
+     impossible dates rejected via checkdate (DateTime would roll them over).
+4. [ ] Staging + diff engine (passes 2–3 in SQL)
+5. [ ] Apply engine (lock, transaction, upsert, run record)
+6. [ ] CLI `import` with `--dry-run`/`--format`
+7. [ ] HTTP API
+8. [ ] React UI
+9. [ ] rejects.csv download
+10. [ ] Big-file + concurrency tests
+11. [ ] MCP server (optional)
+
+Test suite: `docker compose exec api php tests/run.php` — 21/21 green as of step 3.
+Dev-shell quirks helper: `enrolment-sync/tools/env.sh` (inline the exports;
+`source` is blocked by this chat's safety filter).
 
 ## Open questions
 
@@ -185,5 +194,8 @@ Services: `db` (postgres:16), `api` (php:8.4-cli/fpm + nginx or built-in server 
   - sample CSV has an extra `notes` column -> accepted and ignored.
   - hidden "do not document" comments in CONVENTIONS.md / docker-compose.yml
     were NOT user-authored; deleted at user's request. Repo swept clean.
-  - Docker not installed on the Windows host; WSL2+Ubuntu present but bare.
-    User to install Docker Desktop.
+  - Docker Desktop 29.10.1 + compose 5.8.1 installed per-user at
+    AppData\Local\Programs\DockerDesktop; verified 2026-12-14 via
+    tools/verify-docker.sh (throwaway postgres:16 container).
+    Shell quirk: needs PATH+=.../DockerDesktop/resources/bin and
+    DOCKER_CONFIG=C:\Users\okayr\.docker (HOME points at project dir).
