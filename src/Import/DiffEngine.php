@@ -94,8 +94,8 @@ final class DiffEngine
     {
     }
 
-    /** Records a new import run and returns its id. */
-    public function startRun(string $path): string
+    /** Records a new import run and returns its id. $displayName is the user-visible file name (uploads). */
+    public function startRun(string $path, ?string $displayName = null): string
     {
         if (!is_file($path) || !is_readable($path)) {
             throw new RuntimeException("Cannot read CSV file: {$path}");
@@ -108,7 +108,7 @@ final class DiffEngine
         $stmt = $this->pdo->prepare(
             'INSERT INTO import_runs (id, file_name, file_hash) VALUES (?, ?, ?)'
         );
-        $stmt->execute([$runId, basename($path), $hash]);
+        $stmt->execute([$runId, basename($displayName ?? $path) ?: basename($path), $hash]);
 
         return $runId;
     }

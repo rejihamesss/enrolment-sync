@@ -4,7 +4,7 @@ Loads enrolment CSV exports from a student information system into PostgreSQL.
 One import core (PHP 8.4) with three entry points: a CLI, an HTTP API, and a
 React web UI. Flow: upload -> parse -> validate -> diff preview -> apply.
 
-Full design: see `BLUEPRINT.md` in the parent directory.
+Full design: see `BLUEPRINT.md`.
 
 ## Quick start
 
@@ -28,6 +28,24 @@ php bin/sync import --file <csv> [--dry-run] [--format=json|text]
 {"rows":[{"line":1,"action":"create","reason":"ok"}]}
 ```
 
+## HTTP API
+
+Served on http://localhost:8080 (plain PHP front controller, JSON only).
+
+```bash
+curl http://localhost:8080/api/health
+curl -F "file=@sample/enrolments_sample.csv" http://localhost:8080/api/imports
+# -> {"run_id":"...","file_name":"enrolments_sample.csv","counts":{"create":N,...}}
+
+curl "http://localhost:8080/api/imports/<run_id>/lines?action=skip&page=1"
+curl -X POST http://localhost:8080/api/imports/<run_id>/apply
+curl -OJ http://localhost:8080/api/imports/<run_id>/rejects.csv
+```
+
+`POST /api/imports` is the preview: it stores the upload, classifies it and
+returns per-action counts without writing anything. `apply` re-runs the diff
+under an advisory lock and upserts create/update rows.
+
 ## Configuration
 
 Connection settings come from the environment only (never hard-coded):
@@ -37,7 +55,9 @@ Connection settings come from the environment only (never hard-coded):
 
 - `bin/sync` — CLI entry point
 - `src/` — import core (Config, Schema, parser, diff engine)
-- `public/` — HTTP API (added in a later step)
+- `public/` — HTTP API front controller
+- `src/Http/Api.php` — API handlers
+- `var/uploads/` — uploaded CSVs kept per run (gitignored)
 - `web/` — React + TypeScript UI (Vite, added in a later step)
 - `tests/` — zero-dependency test runner (`php tests/run.php`)
 - `sample/` — example CSV export
@@ -45,5 +65,6 @@ Connection settings come from the environment only (never hard-coded):
 
 ## Status
 
-Steps 1-3 done: compose wiring, config, schema. Next: parser/validator,
-diff engine, apply, CLI import, API, UI.
+Steps 1-7 + 9 done: schema, parser/validator, diff engine, apply, CLI import,
+HTTP API incl. rejects.csv download. Next: React UI (step 8), big-file and
+concurrency tests (step 10), optional MCP server (step 11).
