@@ -36,18 +36,12 @@ thing that proved it.
 The fix was to stream the JSON out via keyset pagination (commit `0fb0169`),
 after which the same test passes.
 
-Two smaller ones, same pattern:
+One smaller one, same pattern:
 
 - The first version of the concurrency test queried `enrolments.first_name`,
   a column that does not exist because names live in the `people` table. It
   failed with `SQLSTATE[42703]: Undefined column`, and I fixed the test before
   trusting the concurrency result.
-- The first version of the MCP test could hang the whole suite forever. The
-  test read the server response with an untimed `fgets()`, and the server
-  could block on a database lock at startup, so the suite just sat there with
-  no output. I noticed it stalled, and the fix was a read timeout in the test
-  plus a `lock_timeout` on migrations, so a stuck session now gives a clear
-  error instead of a silent hang.
 
 The takeaway for me: AI code that looks right proves nothing, only an executed
 test does. That is why the test suite here is plain and focused on behaviour.
