@@ -86,19 +86,35 @@ try {
 
             if ($format === 'json') {
                 // Spec: stdout is exactly {"rows":[...]}, nothing else.
-                $stmt = $pdo->prepare(
-                    'SELECT line, action, reason FROM import_lines WHERE run_id = ? ORDER BY line'
+                // Streamed with keyset pagination: fetchAll() on a 200k-row run
+                // exhausts memory_limit=128M (the whole point of the big-file test).
+                fwrite(STDOUT, '{"rows":[');
+                $last = 0;
+                $first = true;
+                $page = $pdo->prepare(
+                    'SELECT line, action, reason FROM import_lines
+                     WHERE run_id = ? AND line > ? ORDER BY line LIMIT 1000'
                 );
-                $stmt->execute([$runId]);
-                $rows = array_map(
-                    static fn (array $r): array => [
-                        'line' => (int) $r['line'],
-                        'action' => $r['action'],
-                        'reason' => $r['reason'],
-                    ],
-                    $stmt->fetchAll()
-                );
-                fwrite(STDOUT, json_encode(['rows' => $rows], JSON_UNESCAPED_SLASHES) . "\n");
+                while (true) {
+                    $page->execute([$runId, $last]);
+                    $rows = $page->fetchAll();
+                    if ($rows === []) {
+                        break;
+                    }
+                    foreach ($rows as $r) {
+                        fwrite(STDOUT, ($first ? '' : ',') . json_encode([
+                            'line' => (int) $r['line'],
+                            'action' => $r['action'],
+                            'reason' => $r['reason'],
+                        ], JSON_UNESCAPED_SLASHES));
+                        $first = false;
+                        $last = (int) $r['line'];
+                    }
+                    if (count($rows) < 1000) {
+                        break;
+                    }
+                }
+                fwrite(STDOUT, "]}" . PHP_EOL);
             } else {
                 $parts = [];
                 foreach ($counts as $action => $n) {

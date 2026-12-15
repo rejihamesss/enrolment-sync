@@ -72,6 +72,7 @@ Connection settings come from the environment only (never hard-coded):
 
 ## Status
 
-Steps 1-9 done: schema, parser/validator, diff engine, apply, CLI import,
-HTTP API incl. rejects.csv download, and the React UI. Next: big-file and
-concurrency tests (step 10), optional MCP server (step 11).
+Steps 1-10 done: schema, parser/validator, diff engine, apply, CLI import,
+HTTP API incl. rejects.csv download, React UI, and big-file + concurrency
+tests (34/34 green, incl. a 200k-row dry run under `memory_limit=128M`).
+Only the optional MCP server (step 11) remains.
