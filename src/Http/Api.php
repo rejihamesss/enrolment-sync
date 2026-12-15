@@ -112,6 +112,10 @@ final class Api
             $where .= ' AND action = ?';
             $params[] = $query['action'];
         }
+        if (($query['reason'] ?? '') !== '') {
+            $where .= ' AND reason = ?';
+            $params[] = $query['reason'];
+        }
 
         $stmt = $this->pdo->prepare("SELECT count(*) FROM import_lines {$where}");
         $stmt->execute($params);
@@ -191,13 +195,14 @@ final class Api
 
         $out = fopen('php://temp', 'r+');
         sort($keys); // jsonb does not preserve column order; sort so the header is stable
-        fputcsv($out, array_merge(['line', 'action', 'reason'], $keys));
+        // escape '' opts out of the PHP 8.4 deprecated default and silences the warning
+        fputcsv($out, array_merge(['line', 'action', 'reason'], $keys), ',', '"', '');
         foreach ($rows as $i => $row) {
             $cells = [(int) $row['line'], $row['action'], $row['reason']];
             foreach ($keys as $key) {
                 $cells[] = (string) ($payloads[$i][$key] ?? '');
             }
-            fputcsv($out, $cells);
+            fputcsv($out, $cells, ',', '"', '');
         }
         rewind($out);
         $csv = (string) stream_get_contents($out);
