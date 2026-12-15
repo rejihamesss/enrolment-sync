@@ -2,8 +2,8 @@
 
 ## Where AI helped
 
-I used an AI coding assistant (Qwen4, locally hosted via Unsloth, driven
-from the command line) as a pair programmer for most of this project.
+I used an AI coding assistant (Qwen4, locally hosted via Unsloth's chat
+interface) as a pair programmer for most of this project.
 
 - Design: the architecture in BLUEPRINT.md (staging table plus SQL diff,
   advisory-lock apply, streaming to fit the 128M memory budget) was drafted
