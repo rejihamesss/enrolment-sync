@@ -200,13 +200,19 @@ Planned coverage:
 9. [x] rejects.csv download — `GET /api/imports/{id}/rejects.csv`: skip +
        conflict rows, `line,action,reason` + raw payload columns, delivered as
        an attachment.
-10. [ ] Big-file + concurrency tests
+10. [x] Big-file + concurrency tests — `tests/bigfile_test.php`: 200k-row
+       generated CSV, dry run in a child process under `memory_limit=128M`
+       (fixed `bin/sync --format=json` to stream via keyset pagination; the
+       old `fetchAll()` OOMed at 200k rows). `tests/concurrency_test.php`:
+       two `bin/sync import` applies started in parallel on the same emails
+       with different `source_updated_at` — both commit (advisory lock
+       serialises them, no deadlock) and the newer source wins.
 11. [ ] MCP server (optional)
 
-Test suite: `docker compose exec api php tests/run.php` — all green (32 tests)
-as of step 9, including apply idempotency, stale-loses, dry-run-no-writes, a
-CLI smoke test, and a real-HTTP test that boots `php -S` and does a hand-built
-multipart upload.
+Test suite: `docker compose exec api php tests/run.php` — all green (34 tests)
+as of step 10, including apply idempotency, stale-loses, dry-run-no-writes, a
+CLI smoke test, a real-HTTP test that boots `php -S` and does a hand-built
+multipart upload, and the step-10 big-file/concurrency pair.
 Dev-shell quirks helper: `enrolment-sync/tools/env.sh` (inline the exports;
 `source` is blocked by this chat's safety filter).
 
