@@ -4,7 +4,9 @@ Loads enrolment CSV exports from a student information system into PostgreSQL.
 One import core (PHP 8.4) with three entry points: a CLI, an HTTP API, and a
 React web UI. Flow: upload -> parse -> validate -> diff preview -> apply.
 
-Full design: see `BLUEPRINT.md`.
+Full design: see `BLUEPRINT.md`. See `DECISIONS.md` for the unclear parts of
+the brief and how I resolved them, and `AI_USAGE.md` for where AI tools helped
+and where their output was wrong.
 
 ## Quick start
 
@@ -51,7 +53,7 @@ under an advisory lock and upserts create/update rows.
 Open http://localhost:5173 (the `web` container runs the Vite dev server and
 proxies `/api` to the api container). One page: upload a CSV, review the
 preview (filter by action/reason, 50 rows per page), Apply, and download
-`rejects.csv`. No UI library — plain React + fetch.
+`rejects.csv`. No UI library, just plain React + fetch.
 
 ## Configuration
 
@@ -60,19 +62,19 @@ Connection settings come from the environment only (never hard-coded):
 
 ## Layout
 
-- `bin/sync` — CLI entry point
-- `src/` — import core (Config, Schema, parser, diff engine)
-- `public/` — HTTP API front controller
-- `src/Http/Api.php` — API handlers
-- `var/uploads/` — uploaded CSVs kept per run (gitignored)
-- `web/` — React + TypeScript UI (Vite dev server on :5173, proxies /api)
-- `tests/` — zero-dependency test runner (`php tests/run.php`)
-- `sample/` — example CSV export
-- `tools/env.sh` — shell helper for this dev machine (PATH/DOCKER_CONFIG quirks)
+- `bin/sync`: CLI entry point
+- `src/`: import core (Config, Schema, parser, diff engine)
+- `public/`: HTTP API front controller
+- `src/Http/Api.php`: API handlers
+- `var/uploads/`: uploaded CSVs kept per run (gitignored)
+- `web/`: React + TypeScript UI (Vite dev server on :5173, proxies /api)
+- `tests/`: zero-dependency test runner (`php tests/run.php`)
+- `sample/`: example CSV export
 
 ## Status
 
 Steps 1-10 done: schema, parser/validator, diff engine, apply, CLI import,
 HTTP API incl. rejects.csv download, React UI, and big-file + concurrency
-tests (34/34 green, incl. a 200k-row dry run under `memory_limit=128M`).
-Only the optional MCP server (step 11) remains.
+tests (all green, incl. a 200k-row dry run under `memory_limit=128M`).
+The optional MCP server was considered and deliberately left out
+(see DECISIONS.md #16).
