@@ -92,6 +92,10 @@ test('upload -> preview lines -> rejects.csv -> apply -> idempotent re-apply', s
         $body = json_decode($r['body'], true);
         assert_eq(2, $body['total'], 'skip filter');
 
+        $r = $api->handle('GET', "/api/imports/{$runId}/lines", ['action' => 'skip', 'reason' => 'invalid_email']);
+        $body = json_decode($r['body'], true);
+        assert_eq(1, $body['total'], 'reason filter');
+
         assert_eq(400, $api->handle('GET', "/api/imports/{$runId}/lines", ['action' => 'bogus'])['status']);
         assert_eq(400, $api->handle('GET', "/api/imports/{$runId}/lines", ['page' => '0'])['status']);
         assert_eq(404, $api->handle('GET', '/api/imports/00000000-0000-4000-8000-000000000000/lines')['status']);
