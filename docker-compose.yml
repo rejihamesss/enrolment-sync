@@ -42,8 +42,14 @@ services:
     working_dir: /app/web
     volumes:
       - ./:/app
-    # Placeholder until the React app exists (step 8).
-    command: ["sleep", "infinity"]
+      - webnode_modules:/app/web/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+    # Installs on first start (cached in the named volume), then serves the Vite dev server.
+    command: ["sh", "-c", "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0"]
 
 volumes:
   dbdata:
+  webnode_modules:

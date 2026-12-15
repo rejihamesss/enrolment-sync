@@ -1,0 +1,135 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+body {
+  margin: 0;
+  background: light-dark(#f4f5f7, #16181d);
+  color: light-dark(#1c1e21, #e8eaed);
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin-top: 0;
+}
+
+.card {
+  background: light-dark(#fff, #1f2229);
+  border: 1px solid light-dark(#e2e4e8, #33373f);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.filters {
+  margin-bottom: 12px;
+}
+
+button {
+  font: inherit;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid light-dark(#c8ccd2, #454a54);
+  background: light-dark(#f0f1f3, #2a2e36);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+input, select {
+  font: inherit;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid light-dark(#c8ccd2, #454a54);
+  background: light-dark(#fff, #16181d);
+  color: inherit;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+th, td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid light-dark(#e2e4e8, #33373f);
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.counts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 8px 0;
+}
+
+.badge.create { background: #d1f2d9; color: #14532d; }
+.badge.update { background: #d3e5fd; color: #1e3a8a; }
+.badge.unchanged { background: #e5e7eb; color: #374151; }
+.badge.skip { background: #fde8cd; color: #7c2d12; }
+.badge.conflict { background: #fbd5d5; color: #7f1d1d; }
+
+@media (prefers-color-scheme: dark) {
+  .badge.create { background: #14532d; color: #d1f2d9; }
+  .badge.update { background: #1e3a8a; color: #d3e5fd; }
+  .badge.unchanged { background: #374151; color: #e5e7eb; }
+  .badge.skip { background: #7c2d12; color: #fde8cd; }
+  .badge.conflict { background: #7f1d1d; color: #fbd5d5; }
+}
+
+.error {
+  background: #fbd5d5;
+  color: #7f1d1d;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.muted {
+  color: light-dark(#6b7280, #9aa1ab);
+  font-weight: 400;
+}
+
+.applied {
+  font-weight: 600;
+}
+
+.pager {
+  margin-top: 12px;
+  justify-content: space-between;
+}
+
+a {
+  color: light-dark(#1d4ed8, #93c5fd);
+}

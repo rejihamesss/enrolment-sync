@@ -46,6 +46,13 @@ curl -OJ http://localhost:8080/api/imports/<run_id>/rejects.csv
 returns per-action counts without writing anything. `apply` re-runs the diff
 under an advisory lock and upserts create/update rows.
 
+## Web UI
+
+Open http://localhost:5173 (the `web` container runs the Vite dev server and
+proxies `/api` to the api container). One page: upload a CSV, review the
+preview (filter by action/reason, 50 rows per page), Apply, and download
+`rejects.csv`. No UI library — plain React + fetch.
+
 ## Configuration
 
 Connection settings come from the environment only (never hard-coded):
@@ -58,13 +65,13 @@ Connection settings come from the environment only (never hard-coded):
 - `public/` — HTTP API front controller
 - `src/Http/Api.php` — API handlers
 - `var/uploads/` — uploaded CSVs kept per run (gitignored)
-- `web/` — React + TypeScript UI (Vite, added in a later step)
+- `web/` — React + TypeScript UI (Vite dev server on :5173, proxies /api)
 - `tests/` — zero-dependency test runner (`php tests/run.php`)
 - `sample/` — example CSV export
 - `tools/env.sh` — shell helper for this dev machine (PATH/DOCKER_CONFIG quirks)
 
 ## Status
 
-Steps 1-7 + 9 done: schema, parser/validator, diff engine, apply, CLI import,
-HTTP API incl. rejects.csv download. Next: React UI (step 8), big-file and
+Steps 1-9 done: schema, parser/validator, diff engine, apply, CLI import,
+HTTP API incl. rejects.csv download, and the React UI. Next: big-file and
 concurrency tests (step 10), optional MCP server (step 11).
