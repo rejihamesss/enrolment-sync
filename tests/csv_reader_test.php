@@ -126,6 +126,21 @@ test('header without required columns is a clear error', static function (): voi
     }
 });
 
+test('header casing from other exporters is tolerated', static function (): void {
+    // Files come from several exporting systems, so header casing is not reliable.
+    $header = ' Email ,FIRST_NAME,Last_Name,COURSE_CODE,Role,Starts_At,Ends_At,Status,Source_Updated_At,Notes';
+    $row = readerRow();
+    $path = tempnam(sys_get_temp_dir(), 'sync-csv-');
+    file_put_contents($path, $header . "\n" . $row . "\n");
+    try {
+        $rows = iterator_to_array((new CsvReader())->read($path), false);
+        assert_eq(1, count($rows));
+        assert_eq('a@example.com', $rows[0]->email);
+    } finally {
+        unlink($path);
+    }
+});
+
 test('missing file is a clear error', static function (): void {
     assert_throws(RuntimeException::class, static fn () => iterator_to_array((new CsvReader())->read('/no/such/file.csv')));
 });

@@ -48,8 +48,10 @@ final class CsvReader
 
             $map = [];
             foreach ($header as $index => $name) {
-                // Strip a UTF-8 BOM if the exporter added one.
-                $map[str_replace("\xEF\xBB\xBF", '', trim((string) $name))] = $index;
+                // Strip a UTF-8 BOM if the exporter added one. Files come from
+                // several exporting systems, so header casing is not reliable:
+                // match case-insensitively.
+                $map[mb_strtolower(str_replace("\xEF\xBB\xBF", '', trim((string) $name)))] = $index;
             }
             $missing = array_values(array_diff(self::REQUIRED_COLUMNS, array_keys($map)));
             if ($missing !== []) {
